@@ -12,8 +12,19 @@ const props = defineProps({
   options: {
     type: Object,
     required: true
+  },
+  selectedGlyph: {
+    type: Object,
+    default: null
   }
 })
+
+const emit = defineEmits(['select-glyph'])
+
+function selectGlyph(glyph, event) {
+  event.stopPropagation()
+  emit('select-glyph', glyph, event.currentTarget)
+}
 
 /** 版心宽度（页面宽度去掉左右内边距） */
 const contentWidth = computed(() => PAPER_WIDTH - props.options.padding * 2)
@@ -25,10 +36,13 @@ const columnWidth = computed(() => {
   return Math.max(1, (contentWidth.value - gaps) / columns)
 })
 
+/** 同一词语内的田字格是否无缝相连 */
+const cellGap = computed(() => (props.options.joinCells ? 0 : props.options.cellGap))
+
 /** 一行最多能放多少个田字格 */
 const lineCapacity = computed(() => {
-  const { cellSize, cellGap } = props.options
-  return Math.max(1, Math.floor((contentWidth.value + cellGap) / (cellSize + cellGap)))
+  const { cellSize } = props.options
+  return Math.max(1, Math.floor((contentWidth.value + cellGap.value) / (cellSize + cellGap.value)))
 })
 
 const paperStyle = computed(() => ({
@@ -54,7 +68,7 @@ const itemStyle = computed(() => ({ justifyContent: alignFlex.value }))
 
 const pinyinRowStyle = computed(() => ({
   display: 'flex',
-  gap: `${props.options.cellGap}px`,
+  gap: `${cellGap.value}px`,
   fontFamily: PINYIN_FONT,
   fontSize: `${props.options.fontSize}px`,
   lineHeight: 1.25
@@ -69,7 +83,7 @@ const syllableStyle = computed(() => ({
 
 const cellsStyle = computed(() => ({
   display: 'flex',
-  gap: `${props.options.cellGap}px`,
+  gap: `${cellGap.value}px`,
   marginTop: `${Math.max(2, Math.round(props.options.fontSize * 0.3))}px`
 }))
 
@@ -86,8 +100,8 @@ const charStyle = computed(() => ({
 
 /** 指定格子数时的实际宽度 */
 function widthOf(count) {
-  const { cellSize, cellGap } = props.options
-  return count * cellSize + (count - 1) * cellGap
+  const { cellSize } = props.options
+  return count * cellSize + (count - 1) * cellGap.value
 }
 
 /** 该宽度需要占用多少列 */
@@ -200,9 +214,11 @@ const lineStyle = (line) => ({
   marginTop: `${line.marginTop}px`
 })
 
-/** 标点与数字始终显示，汉字按「显示答案」开关决定 */
+/** 标点与数字始终显示；汉字优先用单格设置，否则跟随全局「显示答案」 */
 function shouldShowChar(glyph) {
-  return !glyph.hanzi || props.options.showAnswer
+  if (!glyph.hanzi) return true
+  if (typeof glyph.showAnswer === 'boolean') return glyph.showAnswer
+  return props.options.showAnswer
 }
 </script>
 
@@ -221,13 +237,33 @@ function shouldShowChar(glyph) {
             <div class="item__body" :style="{ width: `${item.width}px` }">
               <div v-for="line in item.lines" :key="line.key" class="item__line" :style="lineStyle(line)">
                 <div class="item__pinyin" :style="pinyinRowStyle">
-                  <span v-for="(glyph, index) in line.glyphs" :key="index" :style="syllableStyle">
+                  <span
+                    v-for="(glyph, index) in line.glyphs"
+                    :key="index"
+                    class="syllable"
+                    :class="{
+                      'syllable--active': glyph === selectedGlyph,
+                      'syllable--hidden': glyph.showPinyin === false
+                    }"
+                    :style="syllableStyle"
+                    @click="selectGlyph(glyph, $event)"
+                  >
                     {{ glyph.pinyin || '' }}
                   </span>
                 </div>
 
-                <div class="item__cells" :style="cellsStyle">
-                  <span v-for="(glyph, index) in line.glyphs" :key="index" class="cell" :style="cellStyle">
+                <div class="item__cells" :class="{ 'item__cells--joined': options.joinCells }" :style="cellsStyle">
+                  <span
+                    v-for="(glyph, index) in line.glyphs"
+                    :key="index"
+                    class="cell"
+                    :class="{
+                      'cell--active': glyph === selectedGlyph,
+                      'cell--plain': glyph.showGrid === false
+                    }"
+                    :style="cellStyle"
+                    @click="selectGlyph(glyph, $event)"
+                  >
                     <i class="cell__line cell__line--h"></i>
                     <i class="cell__line cell__line--v"></i>
                     <span v-if="shouldShowChar(glyph)" class="cell__char" :style="charStyle">{{ glyph.char }}</span>
@@ -268,6 +304,25 @@ function shouldShowChar(glyph) {
   overflow: visible;
 }
 
+.syllable {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.15s, color 0.15s;
+
+  &:hover {
+    background-color: var(--el-color-primary-light-9);
+  }
+
+  &--active {
+    background-color: var(--el-color-primary-light-9);
+    color: var(--el-color-primary);
+  }
+
+  &--hidden {
+    visibility: hidden;
+  }
+}
+
 .cell {
   position: relative;
   box-sizing: border-box;
@@ -277,10 +332,38 @@ function shouldShowChar(glyph) {
   flex-shrink: 0;
   border: 1px solid #c2c2c2;
   background-color: transparent;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--el-color-primary-light-5);
+  }
+
+  &--active {
+    z-index: 1;
+    border-color: var(--el-color-primary);
+    box-shadow: 0 0 0 1px var(--el-color-primary);
+  }
+
+  &--plain {
+    border-color: transparent;
+
+    .cell__line {
+      display: none;
+    }
+
+    &:hover {
+      border-color: var(--el-color-primary-light-5);
+    }
+  }
 }
 
 .cell__line {
   position: absolute;
+}
+
+.item__cells--joined .cell:not(.cell--plain) + .cell:not(.cell--plain) {
+  border-left-width: 0;
 }
 
 .cell__line--h {

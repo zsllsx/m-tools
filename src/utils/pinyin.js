@@ -12,6 +12,14 @@ const TONE_VOWELS = {
 
 const SYLLABLE_PATTERN = /^([a-zA-ZüÜ:]+)([0-5])?$/
 
+/** 带调元音反查：ā → { vowel: 'a', tone: 1 } */
+const TONE_REVERSE = {}
+Object.entries(TONE_VOWELS).forEach(([vowel, marks]) => {
+  marks.forEach((mark, index) => {
+    TONE_REVERSE[mark] = { vowel, tone: index + 1 }
+  })
+})
+
 /** 定位需要标调的元音：a、e 优先，ou 标在 o 上，其余标在最后一个元音 */
 function findToneIndex(syllable) {
   if (syllable.includes('a')) return syllable.indexOf('a')
@@ -49,6 +57,32 @@ export function toneNumberToMark(input) {
   if (!marked) return syllable
 
   return `${syllable.slice(0, index)}${marked}${syllable.slice(index + 1)}`
+}
+
+/**
+ * 重设音节声调：支持数字声调或带调拼音输入
+ * chun1 / chūn + 2 → chún；tone 为 0 或 5 时去掉声调
+ */
+export function setPinyinTone(input, tone) {
+  const raw = String(input ?? '').trim().toLowerCase()
+  if (!raw) return ''
+
+  const base = Array.from(
+    raw
+      .replace(/u:/g, 'ü')
+      .replace(/v/g, 'ü')
+      .replace(/[0-5]$/, '')
+  )
+    .map((char) => TONE_REVERSE[char]?.vowel ?? char)
+    .join('')
+
+  if (!tone || tone === 5) return base
+
+  const index = findToneIndex(base)
+  if (index < 0) return base
+
+  const marked = TONE_VOWELS[base[index]]?.[tone - 1]
+  return marked ? `${base.slice(0, index)}${marked}${base.slice(index + 1)}` : base
 }
 
 /** 汉字转带声调符号的拼音数组，一个字一个音节（自动处理多音字） */

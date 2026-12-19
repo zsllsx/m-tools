@@ -34,6 +34,8 @@ export function getAnswerFontFamily(key) {
 export const DEFAULT_OPTIONS = {
   fontSize: 14,
   cellSize: 46,
+  /** 同一词语内的田字格是否连在一起（去掉格子间距并合并外框线） */
+  joinCells: false,
   color: '#333333',
   background: '#ffffff',
   align: 'left',
@@ -46,24 +48,42 @@ export const DEFAULT_OPTIONS = {
   answerFont: 'kai'
 }
 
-/** 图片转录入格式的提示词，配合视觉模型使用 */
-export const IMAGE_EXTRACT_PROMPT = `你是小学语文题目录入助手。请把图片中的内容整理成下面的纯文本格式，直接输出文本，不要解释、不要使用代码块。
-
-规则：
-1. 每个大题标题单独一行，以 # 开头，保留原有序号，如：#一、看拼音写词语。
-2. 标题下按原图的行输出内容，同一行的词语之间用 1 个半角空格分隔；句子整句输出，不要拆字。
-3. 需要固定换行位置时，在该行末尾加 \\n（反斜杠加 n），如：春天 柳树 桃花 \\n
-4. 保留句子中的标点（，。？！等），标点会单独占用田字格。
-5. 去掉题号、页眉页脚、田字格与装饰线。
-6. 图片标有拼音时，在词语后用半角括号补充：词语(ci2 yu3)，音节用空格分隔、数字表示声调；图片只有拼音没有汉字时，按拼音推断词语并同样附带拼音。
-7. 无法辨认的汉字用「□」代替，不要猜测。
+/** 图片转录入格式的提示词模板，配合视觉模型使用 */
+export const IMAGE_EXTRACT_PROMPTS = [
+  {
+    key: 'pinyin',
+    name: '仅拼音',
+    prompt: `你是题目录入助手。把图片中的拼音按原图顺序整理成下面的格式，直接输出文本，不要解释，不要使用代码块。
 
 输出示例：
 #一、看拼音写词语。
-春天 柳树 桃花 燕子 \\n
-绿色(lv4 se4) 故乡 朋友 故事
-#二、读句子，写词语。
-永远都像初次见你那样，使我心荡漾。`
+(chun1 tian1) (dong1 tian1) (liu3 shu4)
+(tao2 hua1) (yan4 zi) (xiao3 xi1)
+
+规则：
+1. 每个词语写成 (音节1 音节2)，音节之间用 1 个空格，声调用 1-4 数字标在音节末尾，轻声不加数字或标 5。
+2. 只输出括号形式的拼音，不要输出汉字。
+3. 按原图逐行输出，行内词语之间用 1 个空格分隔。
+4. 标题行以 # 开头，保留原有序号；需要固定换行时在行尾加 \\n。`
+  },
+  {
+    key: 'answer',
+    name: '拼音+答案',
+    prompt: `你是题目录入助手。把图片中的词语、句子和拼音按原图顺序整理成下面的格式，直接输出文本，不要解释，不要使用代码块。
+
+输出示例：
+#一、看拼音写词语。
+春天(chun1 tian1) 柳树(liu3 shu4) 桃花(tao2 hua1)
+绿色(lv4 se4) 故乡(gu4 xiang1)
+
+规则：
+1. 词语写成 汉字(音节1 音节2)，音节之间用 1 个空格，声调用 1-4 数字标在音节末尾；整句写成 汉字句子(完整拼音)，标点保留在汉字句子中。
+2. 图片只有拼音没有汉字时，按拼音推断词语，同样写成 汉字(音节)。
+3. 按原图逐行输出，行内词语之间用 1 个空格分隔。
+4. 标题行以 # 开头，保留原有序号；需要固定换行时在行尾加 \\n。
+5. 看不清的字用「□」代替，不要猜测。`
+  }
+]
 
 /** 快捷录入示例 */
 export const SAMPLE_TEXT = `#一、看拼音写词语。
@@ -115,22 +135,59 @@ function splitAnnotation(token) {
 /**
  * 把一段文字拆成田字格单元：
  * - 汉字：占格 + 拼音（未指定时自动注音）
+ * - 仅拼音：每个音节占一格，上方显示拼音、汉字留空，如 (chun1 tian1)
  * - 标点/数字：占格、显示字符，但没有拼音
  * 返回 null 表示包含不支持的字符
  */
 function buildGlyphs(body, syllables, lineNumber, errors) {
+  // 仅拼音条目：括号内直接给出拼音（如 (chun1 tian1)），汉字格留空
+  if (!HANZI_PATTERN.test(body) && syllables.length) {
+    const invalid = syllables.find((syllable) => !SYLLABLE_PATTERN.test(syllable))
+    if (invalid) {
+      errors.push({
+        line: lineNumber,
+        message: `拼音「${invalid}」格式不正确：应为字母加 0-5 的声调数字，如 chun1 tian1`
+      })
+      return null
+    }
+
+    const glyphs = syllables.map((syllable) => ({
+      char: '',
+      pinyin: toneNumberToMark(syllable) ?? syllable,
+      hanzi: true,
+      showAnswer: null,
+      showPinyin: true,
+      showGrid: true
+    }))
+
+    for (const char of body) {
+      if (PUNCT_PATTERN.test(char) || DIGIT_PATTERN.test(char)) {
+        glyphs.push({ char, pinyin: null, hanzi: false, showGrid: true })
+        continue
+      }
+
+      errors.push({
+        line: lineNumber,
+        message: `「${body}」中包含不支持的字符「${char}」，只支持汉字、常用标点和数字`
+      })
+      return null
+    }
+
+    return glyphs
+  }
+
   const glyphs = []
   const hanzi = []
 
   for (const char of body) {
     if (HANZI_PATTERN.test(char)) {
-      glyphs.push({ char, pinyin: '', hanzi: true })
+      glyphs.push({ char, pinyin: '', hanzi: true, showAnswer: null, showPinyin: true, showGrid: true })
       hanzi.push(char)
       continue
     }
 
     if (PUNCT_PATTERN.test(char) || DIGIT_PATTERN.test(char)) {
-      glyphs.push({ char, pinyin: null, hanzi: false })
+      glyphs.push({ char, pinyin: null, hanzi: false, showGrid: true })
       continue
     }
 
@@ -196,6 +253,7 @@ function buildGlyphs(body, syllables, lineNumber, errors) {
  * - `#` 开头为标题，每个标题开启一段新的题目，可以写多个
  * - 其余每行按空格拆分：没有空格的整句视为一个整体
  * - 汉字后可跟括号自定义拼音，音节用空格分隔、数字表示声调，如 `词语(ci2 yu3)`
+ * - 仅拼音条目直接写括号，汉字格留空，如 `(chun1 tian1)`
  * - 标点与数字会单独占一个田字格，但没有拼音
  *
  * 返回值中的 errors 为空数组时，sections 才是合法结果
