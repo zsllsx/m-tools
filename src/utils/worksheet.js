@@ -30,6 +30,27 @@ export function getAnswerFontFamily(key) {
   return ANSWER_FONTS.find((item) => item.key === key)?.family ?? ANSWER_FONTS[0].family
 }
 
+/** 行级对齐方式，每行可单独覆盖全局对齐 */
+export const ROW_ALIGN_OPTIONS = [
+  { value: 'left', label: '左' },
+  { value: 'right', label: '右' },
+  { value: 'center', label: '居中' },
+  { value: 'justify', label: '两端' },
+  { value: 'distribute', label: '均分' }
+]
+
+/** 行级字号与田字格尺寸范围（px），与左侧样式配置保持一致 */
+export const ROW_FONT_SIZE_RANGE = { min: 10, max: 28 }
+export const ROW_CELL_SIZE_RANGE = { min: 18, max: 60 }
+
+/** 归一化行级尺寸，空值表示跟随全局设置 */
+export function normalizeRowSize(value, range) {
+  if (value === null || value === undefined || value === '') return null
+  const size = Number(value)
+  if (!Number.isFinite(size) || size <= 0) return null
+  return Math.min(range.max, Math.max(range.min, size))
+}
+
 /** 试卷样式默认值，左侧配置面板会直接修改这些字段 */
 export const DEFAULT_OPTIONS = {
   fontSize: 14,
@@ -58,13 +79,18 @@ export const IMAGE_EXTRACT_PROMPTS = [
 输出示例：
 #一、看拼音写词语。
 (chun1 tian1) (dong1 tian1) (liu3 shu4)
-(tao2 hua1) (yan4 zi) (xiao3 xi1)
+(tao2 hua1) (yan4 zi5) (xiao3 xi1)
 
-规则：
-1. 每个词语写成 (音节1 音节2)，音节之间用 1 个空格，声调用 1-4 数字标在音节末尾，轻声不加数字或标 5。
-2. 只输出括号形式的拼音，不要输出汉字。
-3. 按原图逐行输出，行内词语之间用 1 个空格分隔。
-4. 标题行以 # 开头，保留原有序号；需要固定换行时在行尾加 \\n。`
+规则（必须严格遵守）：
+1. 每个词语写成 (音节1 音节2)，音节之间用 1 个空格。
+2. 拼音只能用「小写英文字母 + 一个数字」表示：1=一声、2=二声、3=三声、4=四声、5=轻声；ü 统一写成 v，如 lv4。
+3. 禁止使用带声调符号的字母（ā á ǎ à ē é ě è ī í ǐ ì ō ó ǒ ò ū ú ǔ ù ǖ ǘ ǚ ǜ），禁止「带调字母 + 数字」混写，每个音节必须且只能以一个数字 1-5 结尾。
+   正确格式：mei3 miao4
+   错误格式：měi3 miào4、měi miao
+4. 只输出括号内的拼音，不要输出汉字。
+5. 按原图逐行输出，行内词语之间用 1 个空格分隔。
+6. 标题行以 # 开头，保留原有序号；需要固定换行时在行尾加 \\n。
+7. 输出前逐个音节自检：必须只有普通小写字母和 1 个数字，不得出现任何声调符号。`
   },
   {
     key: 'answer',
@@ -74,14 +100,19 @@ export const IMAGE_EXTRACT_PROMPTS = [
 输出示例：
 #一、看拼音写词语。
 春天(chun1 tian1) 柳树(liu3 shu4) 桃花(tao2 hua1)
-绿色(lv4 se4) 故乡(gu4 xiang1)
+绿色(lv4 se4) 故乡(gu4 xiang1) 燕子(yan4 zi5)
 
-规则：
-1. 词语写成 汉字(音节1 音节2)，音节之间用 1 个空格，声调用 1-4 数字标在音节末尾；整句写成 汉字句子(完整拼音)，标点保留在汉字句子中。
-2. 图片只有拼音没有汉字时，按拼音推断词语，同样写成 汉字(音节)。
-3. 按原图逐行输出，行内词语之间用 1 个空格分隔。
-4. 标题行以 # 开头，保留原有序号；需要固定换行时在行尾加 \\n。
-5. 看不清的字用「□」代替，不要猜测。`
+规则（必须严格遵守）：
+1. 词语写成 汉字(音节1 音节2)，整句写成 汉字句子(完整拼音)，拼音放在半角括号内，标点保留在汉字句子中。
+2. 拼音只能用「小写英文字母 + 一个数字」表示：1=一声、2=二声、3=三声、4=四声、5=轻声；ü 统一写成 v，如 lv4。
+3. 禁止使用带声调符号的字母（ā á ǎ à ē é ě è ī í ǐ ì ō ó ǒ ò ū ú ǔ ù ǖ ǘ ǚ ǜ），禁止「带调字母 + 数字」混写，每个音节必须且只能以一个数字 1-5 结尾。
+   正确格式：mei3 miao4
+   错误格式：měi3 miào4、měi miao
+4. 图片只有拼音没有汉字时，按拼音推断词语，同样写成 汉字(音节)。
+5. 按原图逐行输出，行内词语之间用 1 个空格分隔。
+6. 标题行以 # 开头，保留原有序号；需要固定换行时在行尾加 \\n。
+7. 看不清的字用「□」代替，不要猜测。
+8. 输出前逐个音节自检：必须只有普通小写字母和 1 个数字，不得出现任何声调符号。`
   }
 ]
 
@@ -339,4 +370,43 @@ export function parseWorksheet(text) {
   })
 
   return { sections: filled, errors }
+}
+
+/**
+ * 解析预览中新增的词语文本，复用快捷录入的拆分、注音与校验规则
+ * 支持空格/换行分隔多个词语、括号自定义拼音、仅拼音条目与 \n 手动换行
+ */
+export function parseWordInput(text) {
+  const lines = String(text ?? '').split(/\r?\n/)
+  const items = []
+  const errors = []
+
+  lines.forEach((raw, index) => {
+    const lineNumber = index + 1
+    const line = raw.trim()
+    if (!line) return
+
+    splitTokens(line).forEach((token) => {
+      const segments = token.split(BREAK_PATTERN)
+
+      segments.forEach((segment, segmentIndex) => {
+        const breakAfter = segmentIndex < segments.length - 1
+
+        if (!segment) {
+          if (!breakAfter) return
+          const previous = items[items.length - 1]
+          if (previous) previous.breakAfter = true
+          return
+        }
+
+        const { body, syllables } = splitAnnotation(segment)
+        const glyphs = buildGlyphs(body, syllables, lineNumber, errors)
+        if (!glyphs) return
+
+        items.push({ word: body, glyphs, breakAfter })
+      })
+    })
+  })
+
+  return { items, errors }
 }
