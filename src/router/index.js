@@ -34,6 +34,12 @@ const routes = [
         meta: { title: '看拼音写词语' }
       },
       {
+        path: 'tools/essay-worksheet',
+        name: 'tool-essay-worksheet',
+        component: () => import('@/views/tools/EssayWorksheet.vue'),
+        meta: { title: '作文题制作' }
+      },
+      {
         path: 'tools/docx-to-image',
         name: 'tool-docx-to-image',
         component: () => import('@/views/tools/DocxToImage.vue'),

@@ -1,5 +1,5 @@
 import { markRaw } from 'vue'
-import { EditPen, Picture } from '@element-plus/icons-vue'
+import { EditPen, Notebook, Picture } from '@element-plus/icons-vue'
 
 /**
  * 工具分类。首页筛选与工具卡片标签统一使用这里的 key。
@@ -39,6 +39,16 @@ export const tools = [
     tags: ['拼音', '田字格', '小学语文', '语文', '制题', '练习卷', '看拼音写词语'],
     status: 'ready',
     route: 'tool-pinyin-worksheet'
+  },
+  {
+    key: 'essay-worksheet',
+    name: '作文题制作',
+    desc: '富文本编辑作文题目与要求，按列 × 行生成作文方格纸，可选字数提示并导出图片。',
+    icon: markRaw(Notebook),
+    category: 'worksheet',
+    tags: ['作文', '作文纸', '方格', '作文题', '语文', '制题', '字数提示'],
+    status: 'ready',
+    route: 'tool-essay-worksheet'
   },
   {
     key: 'docx-to-image',

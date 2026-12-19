@@ -16,6 +16,7 @@
 | 构建 | Vite 7 |
 | 样式 | SCSS（变量 / 混入 / 分层） |
 | 字体 | Andika（拼音，单层 a/g）、系统楷体 / 宋体 / 黑体（答案） |
+| 富文本 | Quill 2（封装为公共组件 `RichTextEditor.vue`） |
 | 导出 | html-to-image |
 
 ## 快速开始
@@ -52,17 +53,22 @@ m-tools/
    ├─ layouts/BasicLayout.vue # 吸顶头部、导航、主题切换、页脚
    ├─ components/
    │   ├─ ToolCard.vue        # 工具卡片
-   │   └─ worksheet/WorksheetPreview.vue # A4 试卷预览（拼音 + 田字格）
+   │   ├─ RichTextEditor.vue  # 公共富文本编辑器（Quill 2 封装，字体、图片缩放与对齐）
+   │   └─ worksheet/
+   │       ├─ WorksheetPreview.vue # A4 试卷预览（拼音 + 田字格）
+   │       └─ EssayPreview.vue     # A4 作文纸预览（富文本题目 + 方格 / 田字格 + 字数提示）
    ├─ composables/useTheme.js # 深浅色主题（localStorage + 系统偏好）
    ├─ utils/
    │   ├─ pinyin.js           # 数字声调转符号、汉字注音（pinyin-pro）
    │   ├─ worksheet.js        # 录入格式解析、校验与样式默认值
+   │   ├─ essay.js            # 作文格子尺寸、字数提示与默认配置
    │   └─ download.js         # Data URL 下载、时间戳
    ├─ views/
    │   ├─ HomeView.vue        # 首页：搜索、分类筛选、卡片网格
    │   ├─ ToolView.vue        # /tools/:key 工具挂载点（未单独配置时展示占位）
    │   ├─ tools/
-   │   │   └─ PinyinWorksheet.vue  # 制题工具：看拼音写词语
+   │   │   ├─ PinyinWorksheet.vue  # 制题工具：看拼音写词语
+   │   │   └─ EssayWorksheet.vue   # 制题工具：作文题制作
    │   ├─ AboutView.vue
    │   └─ NotFoundView.vue
    └─ assets/styles/
@@ -106,6 +112,19 @@ m-tools/
 #二、读拼音，写词语。
 拔苗助长 守株待兔 亡羊补牢
 ```
+
+### 制题工具 / 作文题制作
+
+左侧编辑作文题目与格子参数，右侧实时预览 A4 作文纸，可一键导出 PNG 图片。
+
+- 作文题目使用公共富文本组件 `src/components/RichTextEditor.vue`（基于 Quill 2 封装，`v-model` 绑定 HTML），支持标题、字体（默认 / 宋体 / 楷体 / 黑体）、字号、加粗 / 斜体 / 下划线 / 删除线、字体颜色与背景色、对齐、有序 / 无序列表、引用、链接及本地图片（base64 内嵌，不上传服务器）；工具栏与提示已中文化
+- 图片支持调整大小与位置：插入后自动独占一个普通段落，点击图片出现浮层，拖动右下角手柄或点击 25% / 50% / 75% / 100% 调整宽度，并可设置左 / 中 / 右对齐，编辑器与预览、导出效果一致
+- 作文格子按「列 × 行」生成（列数 8–30、行数 2–40），格子始终占满 A4 内容宽度、随列数自动适配为正方形，提供 100 / 200 / 300 / 400 字常用规格快捷切换
+- 可开关「田字格」：开启后每个方格内绘制虚线十字（样式与看拼音写词语的田字格一致），关闭后仅保留方格线
+- 字数提示可随时开启或关闭：开启后可选「每 100 字」在累计字数首次达到 100 的倍数的行末标注该行累计字数，或「每行末尾」在每行右侧标注累计字数；提示标注在纸张右侧页边距内，不占用格子宽度，也不改变格子大小
+- 字体与字号直接在富文本工具栏中调整（不再单独提供版式配置模块）；格子线颜色（含预设色板，默认 `#555555`）在「作文格子」模块中设置
+- 题目内容或格子参数变化时实时更新预览，内容超出 A4 高度时纸张自动向下延伸，导出时自动适配完整高度
+- `RichTextEditor.vue` 作为公共组件可复用于其他工具：支持 `v-model`、`placeholder`、`height`、`readonly`、`maxImageSize`，并暴露 `getEditor()` / `getHTML()` / `setHTML()` / `clear()` / `focus()` 方法
 
 ## 新增一个工具
 
