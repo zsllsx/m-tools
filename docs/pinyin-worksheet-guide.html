@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>看拼音写词语 · 原图重制指南</title>
+<!--
+  简化版说明长图（可编辑 HTML）
+  - 配图均为网站真实界面截图，存放在 ./pinyin-guide/ 目录
+  - 修改文案：直接编辑下方中文；主色、字体、宽度见 :root
+  - 地址后加 #export 可去掉页面外围留白，只保留海报本体
+  - 地址后加 #measure 可把海报高度写入标题，便于整页截图
+-->
+<style>
+  :root {
+    --brand: #4f7cff;
+    --brand-dark: #3157d5;
+    --violet: #7b5cf0;
+    --ink: #15203a;
+    --ink-2: #35435e;
+    --muted: #6a7894;
+    --line: #e1e8f5;
+    --font-sans: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
+    --font-code: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  figure { margin: 0; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #e7edf9;
+    padding: 32px 0 48px;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  body.export { padding: 0; background: #f4f7fd; }
+
+  #poster {
+    width: 1280px;
+    margin: 0 auto;
+    padding: 40px 56px 30px;
+    background: #f4f7fd;
+    overflow: hidden;
+  }
+  body.export #poster { margin: 0; }
+
+  /* 通用 */
+  .panel {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: 0 10px 24px rgba(45, 72, 150, 0.06);
+  }
+  code {
+    font-family: var(--font-code);
+    font-size: 0.93em;
+    color: #22335f;
+    background: #f1f5fd;
+    border: 1px solid #e2e9f7;
+    border-radius: 5px;
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+  .ui {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: #edf3ff;
+    border: 1px solid #d7e2ff;
+    color: var(--brand-dark);
+    font-size: 0.93em;
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .em-warn { color: #a9540a; font-weight: 700; }
+
+  /* 顶部 */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 446px;
+    align-items: center;
+    gap: 26px;
+    padding: 30px 36px 28px;
+    border-radius: 26px;
+    border: 1px solid #e0e8f8;
+    background:
+      radial-gradient(460px 240px at 100% 0%, rgba(79, 124, 255, 0.16), transparent 70%),
+      radial-gradient(380px 220px at 84% 100%, rgba(139, 92, 246, 0.12), transparent 70%),
+      #ffffff;
+    box-shadow: 0 16px 40px rgba(39, 66, 150, 0.10);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: #eef3ff;
+    border: 1px solid #d9e3ff;
+    color: var(--brand-dark);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .brand i {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand), var(--violet));
+  }
+  .hero h1 {
+    margin: 14px 0 10px;
+    font-size: 42px;
+    line-height: 1.24;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #131d34;
+  }
+  .hero h1 .grad {
+    background: linear-gradient(120deg, #3157d5 0%, #5a66ef 48%, #8b5cf6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero__sub {
+    margin: 0 0 18px;
+    font-size: 15px;
+    line-height: 1.75;
+    color: #4c5a76;
+  }
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .route__step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px 5px 6px;
+    border-radius: 999px;
+    background: #f1f5ff;
+    border: 1px solid #d9e3ff;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2b417a;
+  }
+  .route__step i {
+    width: 20px; height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand), var(--violet));
+    color: #fff;
+    font-style: normal;
+    font-size: 11.5px;
+    font-weight: 800;
+  }
+  .route__arrow { color: #9aa8c4; font-size: 13px; font-weight: 700; }
+
+  .hero-pair { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .shot-tile { margin: 0; text-align: center; }
+  .shot-tile img { display: block; }
+  .shot-tile figcaption { margin-top: 8px; font-size: 12px; font-weight: 700; color: #5c6b8c; }
+  .tile-orig img {
+    width: 128px;
+    border-radius: 11px;
+    border: 3px solid #fff;
+    box-shadow: 0 10px 22px rgba(70, 54, 30, 0.22);
+    transform: rotate(-1.8deg);
+  }
+  .tile-result img {
+    width: 268px;
+    border-radius: 12px;
+    border: 1px solid #dce4f3;
+    box-shadow: 0 12px 24px rgba(45, 72, 150, 0.14);
+  }
+  .pair-arrow { margin-top: -18px; font-size: 26px; font-weight: 800; color: #7c92c8; line-height: 1; }
+
+  /* 四个步骤 */
+  .steps { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+  .step-card {
+    display: grid;
+    grid-template-columns: 318px minmax(0, 1fr);
+    gap: 26px;
+    align-items: center;
+    padding: 22px 24px;
+    border-radius: 22px;
+  }
+  .step-kicker { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+  .step-no {
+    width: 38px; height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #4f7cff, #8064f5);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    box-shadow: 0 6px 14px rgba(79, 124, 255, 0.28);
+  }
+  .step-label { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; color: #7c89a3; }
+  .step-card h3 { margin: 0 0 10px; font-size: 22px; font-weight: 800; letter-spacing: 0.2px; color: var(--ink); }
+  .step-card ul, .micro ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.72;
+    color: var(--ink-2);
+  }
+  .step-card li, .micro li { position: relative; padding-left: 15px; margin-bottom: 7px; }
+  .step-card li:last-child, .micro li:last-child { margin-bottom: 0; }
+  .step-card li::before, .micro li::before {
+    content: "";
+    position: absolute;
+    left: 1px; top: 9px;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #7d99ff;
+  }
+  .step-card li.warn { color: #7a4a08; }
+  .step-card li.warn::before { background: #e8a33a; }
+
+  .shot { min-width: 0; }
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid #dce4f3;
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(45, 72, 150, 0.09);
+  }
+  .shot figcaption { margin-top: 8px; text-align: center; font-size: 12px; color: #7c89a3; }
+  .shot--extract { width: 680px; max-width: 100%; margin: 0 auto; }
+  .shot--input { width: 475px; max-width: 100%; margin: 0 auto; }
+
+  /* 微调入口 */
+  .micro {
+    display: grid;
+    grid-template-columns: 596px minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+    margin-top: 14px;
+    padding: 20px 24px;
+    border-radius: 22px;
+  }
+  .micro .shot img { box-shadow: 0 8px 20px rgba(45, 72, 150, 0.09); }
+  .micro h3 { margin: 0 0 9px; font-size: 20px; font-weight: 800; color: var(--ink); }
+  .micro-kicker {
+    display: inline-block;
+    margin-bottom: 7px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: #f1edff;
+    color: #6544d8;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+  }
+
+  /* 常见问题 */
+  .section { margin-top: 30px; }
+  .sec-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .sec-no {
+    flex: none;
+    width: 44px; height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #4f7cff, #8064f5);
+    color: #fff;
+    font-size: 21px;
+    font-weight: 800;
+    box-shadow: 0 8px 16px rgba(79, 124, 255, 0.28);
+  }
+  .sec-title-wrap { display: flex; flex-direction: column; gap: 3px; }
+  .sec-title-wrap h2 { margin: 0; font-size: 23px; font-weight: 800; color: #16213a; letter-spacing: 0.2px; }
+  .sec-desc { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  .faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .faq { padding: 14px 17px 14px; border-radius: 16px; }
+  .faq__head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .faq h4 { margin: 0; font-size: 15.5px; font-weight: 800; line-height: 1.45; color: #182441; }
+  .faq p { margin: 0; font-size: 13.6px; line-height: 1.7; color: #3a4862; }
+  .tag {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .tag-red { background: #fdecef; color: #c4324c; }
+  .tag-amber { background: #fff3e1; color: #a45f04; }
+  .tag-blue { background: #eaf1ff; color: #2c57c9; }
+  .tag-violet { background: #f1edff; color: #6544d8; }
+  .tag-teal { background: #e6f7f6; color: #0b7a83; }
+  .tag-green { background: #e8f8f0; color: #0c7c5f; }
+
+  .strip-warn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: #fff8e9;
+    border: 1px solid #ffe0aa;
+    color: #74470a;
+    font-size: 13.8px;
+    line-height: 1.65;
+    font-weight: 600;
+  }
+  .strip-warn .mark {
+    flex: none;
+    width: 23px; height: 23px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f3a52c;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  /* 格式速记 */
+  .fmt { margin-top: 12px; padding: 15px 20px 16px; border-radius: 18px; }
+  .fmt__head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 9px; }
+  .fmt__title { font-size: 14.5px; font-weight: 800; color: #182441; }
+  .fmt__sub { font-size: 12.5px; color: #7a88a4; }
+  .fmt-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .fmt-item { padding: 8px 10px; border-radius: 10px; background: #f6f8fe; border: 1px solid #e4eaf7; }
+  .fmt-item code { display: inline-block; font-size: 13px; border: 0; background: transparent; padding: 0; color: #1e3060; }
+  .fmt-item span { display: block; margin-top: 3px; font-size: 12px; line-height: 1.5; color: #6a7894; }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+    padding-top: 15px;
+    border-top: 1px solid #dde5f4;
+    font-size: 12.5px;
+    color: #697793;
+  }
+  .footer b { color: var(--brand-dark); font-weight: 800; }
+</style>
+</head>
+<body>
+<main id="poster">
+
+  <!-- ==================== 顶部：标题 + 真实前后对比 ==================== -->
+  <header class="hero">
+    <div class="hero__text">
+      <span class="brand"><i></i>M-Tools · 制题工具 · 使用说明</span>
+      <h1>看拼音写词语 <span class="grad">原图重制指南</span></h1>
+      <p class="hero__sub">拿到用户原图后，4 步重制成一张可打印的练习卷：先让 AI 按提示词提取，粘贴生成预览后，再用「对照原图」逐字核对、微调并导出。</p>
+      <div class="route">
+        <span class="route__step"><i>1</i>AI 提取</span>
+        <span class="route__arrow">→</span>
+        <span class="route__step"><i>2</i>粘贴生成</span>
+        <span class="route__arrow">→</span>
+        <span class="route__step"><i>3</i>对照微调</span>
+        <span class="route__arrow">→</span>
+        <span class="route__step"><i>4</i>导出图片</span>
+      </div>
+    </div>
+
+    <div class="hero-pair">
+      <figure class="shot-tile tile-orig">
+        <img src="./pinyin-guide/original.jpg" alt="用户原图示例" />
+        <figcaption>用户原图（含手写）</figcaption>
+      </figure>
+      <span class="pair-arrow">→</span>
+      <figure class="shot-tile tile-result">
+        <img src="./pinyin-guide/result.png" alt="重制成品预览" />
+        <figcaption>重制成品 · 开启「显示答案」</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <!-- ==================== 四个步骤 ==================== -->
+  <div class="steps">
+
+    <!-- STEP 1 -->
+    <section class="panel step-card">
+      <div class="step-card__text">
+        <div class="step-kicker"><span class="step-no">1</span><span class="step-label">STEP 01</span></div>
+        <h3>复制提示词，发给 AI</h3>
+        <ul>
+          <li>在 <span class="ui">从图片提取</span> 选模板：<span class="ui">仅拼音</span> 出空白卷；<span class="ui">拼音+答案</span> 带答案，也能当答案卷。</li>
+          <li>点 <span class="ui">复制提示词</span>，把提示词和用户原图一起发给豆包 / DeepSeek / 千问等看图模型。</li>
+          <li>有手写、批改时补一句：<span class="em-warn">忽略手写答案和批改痕迹，只提取印刷体题目。</span></li>
+        </ul>
+      </div>
+      <figure class="shot shot--extract">
+        <img src="./pinyin-guide/extract-card.png" alt="网站真实界面：从图片提取卡片" />
+        <figcaption>真实界面：选择模板 → 复制提示词 → 快捷打开 AI</figcaption>
+      </figure>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="panel step-card">
+      <div class="step-card__text">
+        <div class="step-kicker"><span class="step-no">2</span><span class="step-label">STEP 02</span></div>
+        <h3>粘贴结果，生成预览</h3>
+        <ul>
+          <li>把 AI 返回的文字粘贴到 <span class="ui">快捷录入</span> → 点 <span class="ui">生成预览</span>。</li>
+          <li>先删掉 <code>```</code>、寒暄文字和序号；报错会提示「第几行」，按行修改后再生成。</li>
+          <li>拼音只写「字母 + 数字声调」，ü 写 v：<code>绿色(lv4 se4)</code>；只给拼音写 <code>(chun1 tian1)</code>。</li>
+        </ul>
+      </div>
+      <figure class="shot shot--input">
+        <img src="./pinyin-guide/input-card.png" alt="网站真实界面：快捷录入与生成预览" />
+        <figcaption>真实界面：粘贴提取结果，点击「生成预览」</figcaption>
+      </figure>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="panel step-card">
+      <div class="step-card__text">
+        <div class="step-kicker"><span class="step-no">3</span><span class="step-label">STEP 03</span></div>
+        <h3>对照原图，核对微调</h3>
+        <ul>
+          <li>点预览栏 <span class="ui">对照原图</span> → 选择、拖拽或粘贴用户原图；可加多张，只在本机查看，不上传。</li>
+          <li>可旋转 90°、调亮度 / 对比度；拖动蓝色选区框住一行，会悬浮到预览里逐字对照。</li>
+          <li>重点核对声调、轻声、ü、多音字——<span class="em-warn">格式不报错 ≠ 内容正确</span>；少量错误直接点预览字格改。</li>
+        </ul>
+      </div>
+      <figure class="shot shot--step1">
+        <img src="./pinyin-guide/reference-panel.png" alt="网站真实界面：对照原图与悬浮参考行" />
+        <figcaption>真实界面：右侧上传原图并框选一行，左侧悬浮显示参考行</figcaption>
+      </figure>
+    </section>
+
+    <!-- 微调入口（配合第 3 步） -->
+    <section class="panel micro">
+      <figure class="shot">
+        <img src="./pinyin-guide/editor-popup.png" alt="网站真实界面：编辑字格浮层" />
+        <figcaption>真实界面：点击任意字格，弹出「编辑字格」</figcaption>
+      </figure>
+      <div>
+        <span class="micro-kicker">STEP 03 · 微调入口</span>
+        <h3>点字格改字，点行设置改版式</h3>
+        <ul>
+          <li><b>点字格</b>：改文字、拼音、声调（一声～轻声），单独开关「显示拼音 / 显示答案 / 田字格」。</li>
+          <li><b>行左侧设置按钮</b>：每行显示模块数、字号、田字格大小、对齐方式，也可在行末补词语。</li>
+          <li><b>排序与增删</b>：悬停词语拖动排序或删除；顶部可 <span class="ui">新增标题</span> / <span class="ui">新增词语</span>。</li>
+          <li><b>换行</b>：写 <code>\n</code> 指定换行；预览里的 <code>\n</code> 标记点 × 可与下一行合并。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="panel step-card">
+      <div class="step-card__text">
+        <div class="step-kicker"><span class="step-no">4</span><span class="step-label">STEP 04</span></div>
+        <h3>样式确认，导出图片</h3>
+        <ul>
+          <li>左侧 <span class="ui">样式配置</span>：开关 <span class="ui">显示答案</span> 决定出学生卷还是答案卷；可调字号、田字格、颜色和答案字体。</li>
+          <li>检查预览无溢出、版式符合原题后，点 <span class="ui">导出图片</span> 保存 PNG（A4、3 倍清晰度，内容多自动加高）。</li>
+          <li>导出时编辑按钮、<code>\n</code> 标记和悬浮参考层会自动隐藏；失败就换 Chrome / Edge 重试。</li>
+        </ul>
+      </div>
+      <figure class="shot shot--step4">
+        <img src="./pinyin-guide/export-preview.png" alt="网站真实界面：预览导出工具栏与答案卷" />
+        <figcaption>真实界面：预览工具栏（导出图片）与开启「显示答案」后的效果</figcaption>
+      </figure>
+    </section>
+  </div>
+
+  <!-- ==================== 常见问题 ==================== -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-no">?</div>
+      <div class="sec-title-wrap">
+        <h2>常见问题 · 直接照做</h2>
+        <p class="sec-desc">用户原图和大模型最容易出的 8 类问题，按对应方法处理即可。</p>
+      </div>
+    </div>
+
+    <div class="faq-grid">
+      <article class="panel faq">
+        <div class="faq__head"><span class="tag tag-red">手写干扰</span><h4>手写答案 / 红笔批改</h4></div>
+        <p>发给 AI 时补一句「忽略手写和批改，只提取印刷体」；还拿不准就直接在录入区手打。</p>
+      </article>
+      <article class="panel faq">
+        <div class="faq__head"><span class="tag tag-amber">格式报错</span><h4>带声调符号 / 拼音没加括号</h4></div>
+        <p>只写字母 + 数字声调：<code>绿色(lv4 se4)</code>、<code>(chun1 tian1)</code>；ü 写 v；带汉字时音节数要等于汉字数。</p>
+      </article>
+      <article class="panel faq">
+        <div class="faq__head"><span class="tag tag-violet">不报错但错</span><h4>声调、轻声、ü、多音字标错</h4></div>
+        <p>工具不会报错，必须对照原图逐字看；点字格用声调按钮改，或用 <code>词语(pinyin)</code> 指定。</p>
+      </article>
+      <article class="panel faq">
+        <div class="faq__head"><span class="tag tag-blue">原题有错</span><h4>注错音、错别字、题号重复</h4></div>
+        <p>明显错误直接纠正并在交付时说明；改错题保留原样；拿不准的先问用户。</p>
+      </article>
+      <article class="panel faq">
+        <div class="faq__head"><span class="tag tag-teal">看不清</span><h4>模糊 / 反光 / 缺边 / 被手挡住</h4></div>
+        <p>调亮度、对比度辅助看；看不清的字不猜，用 <code>□</code> 占位并向用户确认。</p>
+      </article>
+      <article class="panel faq">
+        <div class="faq__head"><span class="tag tag-green">特殊题型</span><h4>只有拼音 / 只有汉字 / 要出两份卷</h4></div>
+        <p>只有拼音用「仅拼音」；只有汉字直接录入自动注音；用「拼音+答案」＋ 显示答案开关出学生卷和答案卷（推断的答案要核对）。</p>
+      </article>
+      <article class="panel faq">
+        <div class="faq__head"><span class="tag tag-blue">多图 / 长卷</span><h4>多页、多题、漏行串行</h4></div>
+        <p>对照原图可加多张切换；长卷一次 1–2 题分批提取；录入用多个 <code>#</code> 分题。</p>
+      </article>
+      <article class="panel faq">
+        <div class="faq__head"><span class="tag tag-violet">换行 / 版式</span><h4>固定换行、每行词数不一样</h4></div>
+        <p>写 <code>\n</code> 指定换行；点行左侧设置调每行模块数、字号、田字格、对齐；同一份录入可分别导出学生卷和答案卷。</p>
+      </article>
+    </div>
+
+    <div class="strip-warn">
+      <span class="mark">!</span>
+      <span>拿不准就问，看不清就标：用 <code>□</code> 占位或留空，交付时列出「待确认」；只有 1–2 行词语时，直接手打更快更准。</span>
+    </div>
+  </section>
+
+  <!-- ==================== 录入格式速记 ==================== -->
+  <section class="panel fmt">
+    <div class="fmt__head">
+      <span class="fmt__title">录入格式速记</span>
+      <span class="fmt__sub">可直接手打，也适用于「新增词语」</span>
+    </div>
+    <div class="fmt-grid">
+      <div class="fmt-item"><code># 一、看拼音写词语。</code><span><code>#</code> 开头 = 新题目 / 标题</span></div>
+      <div class="fmt-item"><code>春天 柳树 桃花</code><span>空格分词，自动注音</span></div>
+      <div class="fmt-item"><code>绿色(lv4 se4)</code><span>括号指定拼音，ü 写 v</span></div>
+      <div class="fmt-item"><code>(chun1 tian1)</code><span>仅拼音条目，汉字格留空</span></div>
+      <div class="fmt-item"><code>\n</code><span>手动换行，可写在行尾</span></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span><b>M-Tools · 看拼音写词语</b>　原图重制指南</span>
+    <span>原图与录入内容只在浏览器本地处理，不上传服务器</span>
+  </footer>
+
+</main>
+
+<script>
+  if (location.hash === '#export' || location.search.indexOf('export') > -1) {
+    document.body.classList.add('export');
+  }
+  if (location.hash === '#measure') {
+    window.addEventListener('load', function () {
+      var h = Math.ceil(document.getElementById('poster').getBoundingClientRect().height);
+      document.documentElement.setAttribute('data-poster-height', h);
+      document.title = 'POSTER_HEIGHT=' + h;
+    });
+  }
+</script>
+</body>
+</html>

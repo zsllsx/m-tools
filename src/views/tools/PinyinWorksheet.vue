@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { Check, Close, CopyDocument, Delete, Download, MagicStick, Picture, Plus, RefreshLeft } from '@element-plus/icons-vue'
+import { Check, Close, CopyDocument, Delete, Download, MagicStick, Picture, Plus, QuestionFilled, RefreshLeft } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import 'element-plus/theme-chalk/el-message.css'
 import 'element-plus/theme-chalk/el-message-box.css'
@@ -11,6 +11,7 @@ import doubaoLogo from '@/assets/brand/doubao.png'
 import deepseekLogo from '@/assets/brand/deepseek.svg'
 import qwenLogo from '@/assets/brand/qwen-light.png'
 import qwenDarkLogo from '@/assets/brand/qwen-dark.png'
+import guideImage from '@/assets/guide/pinyin-worksheet-guide.png'
 import { useTheme } from '@/composables/useTheme'
 import { copyText } from '@/utils/clipboard'
 import { downloadDataUrl, timestamp } from '@/utils/download'
@@ -48,6 +49,8 @@ const options = reactive({ ...DEFAULT_OPTIONS })
 const paper = reactive({ sections: [] })
 const errors = ref([])
 const exporting = ref(false)
+/** 使用说明长图弹窗 */
+const guideVisible = ref(false)
 /** 是否展开原图对照面板 */
 const showReference = ref(false)
 
@@ -689,6 +692,18 @@ async function exportImage() {
   }
 }
 
+/** 打开使用说明长图弹窗 */
+function openGuide() {
+  closeEditor()
+  guideVisible.value = true
+}
+
+/** 下载使用说明长图 */
+function downloadGuide() {
+  downloadDataUrl(guideImage, '看拼音写词语-原图重制指南.png')
+  ElMessage.success('使用说明图片已开始下载')
+}
+
 async function useSample() {
   const confirmed = await confirmOverwrite('载入示例会覆盖当前录入与预览中的手动修改，是否继续？')
   if (!confirmed) return
@@ -745,6 +760,9 @@ async function copyPrompt() {
         <header class="card__head">
           <h2 class="card__title">快捷录入</h2>
           <div class="card__tools">
+            <el-button text type="primary" size="small" :icon="QuestionFilled" title="查看使用说明" @click="openGuide">
+              使用说明
+            </el-button>
             <el-button text size="small" :icon="RefreshLeft" @click="useSample">载入示例</el-button>
             <el-button text size="small" :icon="Delete" @click="clearInput">清空</el-button>
           </div>
@@ -1132,6 +1150,33 @@ async function copyPrompt() {
         <el-button type="primary" @click="confirmAddWord">确定</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="guideVisible"
+      title="使用说明 · 原图重制指南"
+      width="min(1000px, 94vw)"
+      top="4vh"
+      append-to-body
+      class="guide-dialog"
+    >
+      <div class="guide-dialog__body">
+        <p class="guide-dialog__hint">
+          从用户原图到重制成品，4 步完成。长图内容较多，可在下方滚动查看；点击「下载图片」保存高清原图到本地。
+        </p>
+        <div class="guide-dialog__scroll">
+          <img
+            class="guide-dialog__img"
+            :src="guideImage"
+            alt="看拼音写词语 · 原图重制使用说明长图"
+            draggable="false"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="guideVisible = false">关闭</el-button>
+        <el-button type="primary" :icon="Download" @click="downloadGuide">下载图片</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -1191,7 +1236,9 @@ async function copyPrompt() {
 
   &__tools {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 2px;
 
     .el-button {
@@ -1548,6 +1595,38 @@ async function copyPrompt() {
 
   .dialog-hint {
     margin: 0;
+  }
+}
+
+.guide-dialog {
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__hint {
+    margin: 0;
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  &__scroll {
+    min-height: 220px;
+    max-height: calc(86vh - 200px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: $radius-sm;
+    background-color: #f4f7fd;
+  }
+
+  &__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
   }
 }
 
