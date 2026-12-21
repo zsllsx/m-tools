@@ -59,6 +59,7 @@ const tool = computed(() => getToolByKey(String(route.params.key)))
 <style scoped lang="scss">
 .tool-page {
   padding-top: 28px;
+  padding-bottom: 32px;
 }
 
 .back {

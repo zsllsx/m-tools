@@ -304,31 +304,34 @@ watch(
 .essay {
   display: grid;
   grid-template-columns: 372px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 18px;
+  width: 100%;
   max-width: 1440px;
+  height: 100%;
+  min-height: 0;
   margin: 0 auto;
-  padding: 20px 24px 32px;
-  align-items: start;
+  padding: 16px 24px;
+  align-items: stretch;
 
   @include tablet {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    height: auto;
     padding: 16px;
+    align-items: start;
   }
 }
 
 .panel {
-  position: sticky;
-  top: calc($header-height + 16px);
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-height: calc(100vh - #{$header-height} - 32px);
+  min-height: 0;
   overflow-y: auto;
   padding-right: 2px;
 
   @include tablet {
-    position: static;
-    max-height: none;
     overflow: visible;
     padding-right: 0;
   }
@@ -479,10 +482,13 @@ watch(
 .preview-area {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+  min-height: 0;
+  align-items: stretch;
 
   @include tablet {
+    grid-template-rows: auto;
     gap: 12px;
   }
 }
@@ -491,6 +497,7 @@ watch(
   position: relative;
   display: flex;
   flex-direction: column;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: $radius;
@@ -537,9 +544,9 @@ watch(
   }
 
   &__scroll {
+    flex: 1;
+    min-height: 0;
     padding: 24px;
-    max-height: calc(100vh - 232px);
-    min-height: 380px;
     overflow: auto;
   }
 
@@ -558,7 +565,8 @@ watch(
 
   @include tablet {
     &__scroll {
-      max-height: none;
+      flex: none;
+      min-height: 380px;
       padding: 16px;
     }
   }

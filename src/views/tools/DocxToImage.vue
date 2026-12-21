@@ -499,27 +499,36 @@ onBeforeUnmount(() => {
 .docx {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 18px;
+  width: 100%;
   max-width: 1440px;
+  height: 100%;
+  min-height: 0;
   margin: 0 auto;
-  padding: 20px 24px 32px;
-  align-items: start;
+  padding: 16px 24px;
+  align-items: stretch;
 
   @include tablet {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    height: auto;
     padding: 16px;
+    align-items: start;
   }
 }
 
 .panel {
-  position: sticky;
-  top: calc($header-height + 16px);
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
 
   @include tablet {
-    position: static;
+    overflow: visible;
+    padding-right: 0;
   }
 }
 
@@ -763,6 +772,7 @@ onBeforeUnmount(() => {
 .preview {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: $radius;
@@ -784,13 +794,14 @@ onBeforeUnmount(() => {
   }
 
   &__scroll {
+    flex: 1;
+    min-height: 0;
     padding: 24px 18px;
-    max-height: calc(100vh - 232px);
-    min-height: 380px;
     overflow: auto;
 
     @include tablet {
-      max-height: none;
+      flex: none;
+      min-height: 380px;
       padding: 16px 12px;
     }
   }

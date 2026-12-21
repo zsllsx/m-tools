@@ -415,6 +415,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: $radius;
@@ -479,7 +480,11 @@ onBeforeUnmount(() => {
   }
 
   &__stage {
+    flex: 1;
+    min-height: 0;
     padding: 10px 0;
+    overflow: auto;
+    overscroll-behavior: contain;
     background-color: var(--el-fill-color-light);
   }
 

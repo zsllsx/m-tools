@@ -18,10 +18,12 @@ const activeNav = computed(() => {
   const name = String(route.name ?? '')
   return name.startsWith('tool') ? 'home' : route.name
 })
+
+const isToolPage = computed(() => String(route.name ?? '').startsWith('tool'))
 </script>
 
 <template>
-  <div class="layout">
+  <div class="layout" :class="{ 'layout--tool': isToolPage }">
     <header class="header">
       <div class="mt-container header__inner">
         <router-link :to="{ name: 'home' }" class="brand">
@@ -85,7 +87,7 @@ const activeNav = computed(() => {
       </router-view>
     </main>
 
-    <footer class="footer">
+    <footer v-if="!isToolPage" class="footer">
       <div class="mt-container footer__inner">
         <span>{{ appConfig.footer.text }}</span>
         <span class="footer__meta">v{{ appConfig.version }} · 无需登录 · 数据不出本地</span>
@@ -99,6 +101,37 @@ const activeNav = computed(() => {
   display: flex;
   flex-direction: column;
   min-height: 100%;
+
+  &--tool {
+    height: 100%;
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 0;
+      overflow: hidden;
+
+      > * {
+        flex: 1;
+        min-height: 0;
+      }
+    }
+
+    @include tablet {
+      height: auto;
+      min-height: 100%;
+
+      .main {
+        display: block;
+        overflow: visible;
+
+        > * {
+          flex: none;
+          min-height: auto;
+        }
+      }
+    }
+  }
 }
 
 .header {
@@ -215,6 +248,7 @@ const activeNav = computed(() => {
 
 .main {
   flex: 1;
+  min-height: 0;
   padding-bottom: 48px;
 }
 

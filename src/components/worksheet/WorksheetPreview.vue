@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { ArrowLeft, ArrowRight, Close, Delete, Plus, Rank, Setting } from '@element-plus/icons-vue'
+import { Close, Delete, Plus, Rank, Setting } from '@element-plus/icons-vue'
 // 拼音识字字体：a / g 为单层写法，声调字符覆盖完整
 import '@fontsource/andika/400.css'
 import {
@@ -517,32 +517,6 @@ function handleRowPopperHide(section, row) {
   if (openRowKey.value === rowKey(section, row)) openRowKey.value = null
 }
 
-/** 词语前后移动一位（与拖拽共用 move-item 事件） */
-function isFirstItem(section, itemId) {
-  return section.itemIds[0] === itemId
-}
-
-function isLastItem(section, itemId) {
-  return section.itemIds[section.itemIds.length - 1] === itemId
-}
-
-function stepItem(section, itemId, offset) {
-  const ids = section.itemIds
-  const index = ids.indexOf(itemId)
-  if (index < 0) return
-
-  const targetIndex = index + offset
-  if (targetIndex < 0 || targetIndex >= ids.length) return
-
-  const beforeItemId = offset < 0 ? ids[targetIndex] : ids[targetIndex + 1] ?? null
-  emit('move-item', {
-    sectionId: section.id,
-    itemId,
-    targetSectionId: section.id,
-    beforeItemId
-  })
-}
-
 /** 指针拖拽排序：支持同题目内及跨题目移动词语 */
 const dragState = ref(null)
 const dropTarget = ref(null)
@@ -942,26 +916,6 @@ onBeforeUnmount(cleanupDrag)
                   @pointerdown="startDrag(section.id, item.id, $event)"
                 >
                   <Rank />
-                </button>
-                <button
-                  type="button"
-                  class="item__btn"
-                  title="前移"
-                  aria-label="前移"
-                  :disabled="isFirstItem(section, item.id)"
-                  @click.stop="stepItem(section, item.id, -1)"
-                >
-                  <ArrowLeft />
-                </button>
-                <button
-                  type="button"
-                  class="item__btn"
-                  title="后移"
-                  aria-label="后移"
-                  :disabled="isLastItem(section, item.id)"
-                  @click.stop="stepItem(section, item.id, 1)"
-                >
-                  <ArrowRight />
                 </button>
                 <button
                   type="button"

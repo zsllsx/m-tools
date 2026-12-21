@@ -5,7 +5,7 @@ import BasicLayout from '@/layouts/BasicLayout.vue'
 
 /**
  * 路由约定：
- * - 首页与工具页都在 BasicLayout 内渲染，保持一致的头部 / 页脚。
+ * - 首页与工具页都在 BasicLayout 内渲染，保持一致的头部；工具页不展示页脚并占满内容高度。
  * - 新工具上线时，在 views/tools 下新增页面，然后在 tools 路由前补充静态子路由，
  *   未单独配置的工具会回落到 /tools/:key 的占位页。
  * - 使用 hash 模式，纯静态部署刷新不会 404，无需服务端改写。

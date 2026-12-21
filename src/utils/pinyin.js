@@ -60,6 +60,25 @@ export function toneNumberToMark(input) {
 }
 
 /**
+ * 获取拼音当前声调：1-4 对应四个声调，0 表示轻声
+ * 空字符串或无法识别时返回 null
+ */
+export function getPinyinTone(input) {
+  const raw = String(input ?? '').trim().toLowerCase()
+  if (!raw) return null
+
+  const digit = raw.match(/([0-5])$/)
+  if (digit) return Number(digit[1]) === 5 ? 0 : Number(digit[1])
+
+  for (const char of raw) {
+    if (TONE_REVERSE[char]) return TONE_REVERSE[char].tone
+  }
+
+  if (!/[aeiouü]/.test(raw)) return null
+  return 0
+}
+
+/**
  * 重设音节声调：支持数字声调或带调拼音输入
  * chun1 / chūn + 2 → chún；tone 为 0 或 5 时去掉声调
  */
