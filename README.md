@@ -172,6 +172,23 @@ npm run build
 
 将 `dist/` 目录内容上传到任意静态托管（GitHub Pages、Netlify、Vercel、OSS、Nginx 等）即可。由于使用 hash 路由与相对路径，无需额外的服务端重写规则，也可部署在子目录下。
 
+### 项目部署脚本
+
+```bash
+npm run deploy
+```
+
+`npm run deploy` 通过 `scripts/run-deploy.mjs` 启动部署脚本；Windows 下会自动定位 Git for Windows 的 `bash.exe`，避免误用 WSL 的 `bash` 命令。也可以在 Git Bash 中直接执行 `bash scripts/deploy.sh`。
+
+脚本会执行：本地构建并压缩 `dist/` → 通过 SSH/SCP 上传到服务器临时目录 → 服务器解压到同级临时目录并校验 → 将当前站点目录移到备份位置 → 启用新版本 → 清理临时文件 → 访问检查。
+
+- 默认服务器与目录：`root@100.72.240.1:22`，站点目录 `/www/wwwroot/m-tools.catstail.cn`，旧版备份目录 `/www/wwwroot/m-tools.catstail.cn.bak`；服务器上始终只保留一份旧版备份，首次部署不生成备份。
+- 更新时沿用原站点目录的属主/属组，并将旧版根目录的 `.user.ini` 复制到新版本；`__debug__` 等其他额外文件不保留（随旧版进入备份，清理旧备份前会移除 `.user.ini` 的不可修改属性）。
+- SSH 默认使用本机默认密钥与 SSH 配置；也可以通过 `DEPLOY_KEY=/path/to/key` 指定私钥。`DEPLOY_HOST`、`DEPLOY_PORT`、`DEPLOY_USER`、`DEPLOY_PATH`、`DEPLOY_BACKUP_PATH` 均可用环境变量覆盖；未自动找到 Git Bash 时可设置 `DEPLOY_BASH` 指向 Git for Windows 的 `bash.exe`。
+- 仅替换静态文件时不需要 reload Nginx；如果改动了 Nginx 配置需要重载，可设置 `DEPLOY_RELOAD_CMD='nginx -t && nginx -s reload'`。
+- 部署后默认对 `https://m-tools.catstail.cn/` 做访问检查；跳过检查可执行 `DEPLOY_HEALTHCHECK_URL='' npm run deploy`。
+- 更换站点目录时若新版本启用失败，服务器端会自动恢复旧版本；若自动恢复失败，旧版本仍保留在备份目录，可手动恢复。
+
 ## License
 
 MIT
