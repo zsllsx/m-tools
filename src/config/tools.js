@@ -1,5 +1,5 @@
 import { markRaw } from 'vue'
-import { EditPen, Notebook, Picture } from '@element-plus/icons-vue'
+import { ChatDotRound, EditPen, Notebook, Picture } from '@element-plus/icons-vue'
 
 /**
  * 工具分类。首页筛选与工具卡片标签统一使用这里的 key。
@@ -7,6 +7,7 @@ import { EditPen, Notebook, Picture } from '@element-plus/icons-vue'
  */
 export const categories = [
   { key: 'worksheet', name: '制题工具' },
+  { key: 'ai', name: 'AI 工具' },
   { key: 'dev', name: '开发辅助' },
   { key: 'text', name: '文本处理' },
   { key: 'convert', name: '格式转换' },
@@ -59,6 +60,16 @@ export const tools = [
     tags: ['Word', 'docx', '长图', '图片', '拼接', '裁边', '格式转换'],
     status: 'ready',
     route: 'tool-docx-to-image'
+  },
+  {
+    key: 'ai-chat',
+    name: 'AI 对话导航',
+    desc: '聚合国内热门免费 AI 对话助手入口，按场景筛选、搜索并一键直达官网。',
+    icon: markRaw(ChatDotRound),
+    category: 'ai',
+    tags: ['AI', '对话', '助手', '导航', '大模型', 'DeepSeek', '豆包', '千问', 'Kimi', '元宝', 'MiniMax'],
+    status: 'ready',
+    route: 'tool-ai-chat'
   }
 ]
 

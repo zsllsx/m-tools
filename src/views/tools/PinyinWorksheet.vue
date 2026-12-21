@@ -1,16 +1,17 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Check, Close, CopyDocument, Delete, Download, MagicStick, Picture, Plus, QuestionFilled, RefreshLeft } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import 'element-plus/theme-chalk/el-message.css'
 import 'element-plus/theme-chalk/el-message-box.css'
 import { toPng } from 'html-to-image'
+import DeepSeekPet from '@/components/DeepSeekPet.vue'
 import ImageReferencePanel from '@/components/worksheet/ImageReferencePanel.vue'
 import WorksheetPreview from '@/components/worksheet/WorksheetPreview.vue'
-import doubaoLogo from '@/assets/brand/doubao.png'
-import deepseekLogo from '@/assets/brand/deepseek.svg'
-import qwenLogo from '@/assets/brand/qwen-light.png'
-import qwenDarkLogo from '@/assets/brand/qwen-dark.png'
+import doubaoLogo from '@/assets/ai/logo/doubao.png'
+import deepseekLogo from '@/assets/ai/logo/deepseek.svg'
+import qwenLogo from '@/assets/ai/logo/qwen-light.png'
+import qwenDarkLogo from '@/assets/ai/logo/qwen-dark.png'
 import guideImage from '@/assets/guide/pinyin-worksheet-guide.png'
 import { useTheme } from '@/composables/useTheme'
 import { copyText } from '@/utils/clipboard'
@@ -32,14 +33,32 @@ import {
 } from '@/utils/worksheet'
 
 /** 图片提取场景常用 AI 快捷入口（logo 取自各站点官方 favicon） */
+const DEEPSEEK_CHAT_URL = 'https://chat.deepseek.com/'
 const { isDark } = useTheme()
 const AI_IMAGE_TOOLS = [
   { name: '豆包', url: 'https://www.doubao.com/chat/', logo: doubaoLogo },
-  { name: 'DeepSeek', url: 'https://chat.deepseek.com/', logo: deepseekLogo },
+  { name: 'DeepSeek', url: DEEPSEEK_CHAT_URL, logo: deepseekLogo },
   { name: '千问', url: 'https://www.tongyi.com/', logo: qwenLogo, logoDark: qwenDarkLogo }
 ]
 
 const toolLogo = (item) => (isDark.value && item.logoDark ? item.logoDark : item.logo)
+
+/** DS Pet 开关，本地缓存偏好 */
+const PET_STORAGE_KEY = 'm-tools:pinyin-pet-visible'
+const showPet = ref(true)
+try {
+  const savedPet = localStorage.getItem(PET_STORAGE_KEY)
+  if (savedPet !== null) showPet.value = savedPet === '1'
+} catch {
+  // 本地存储不可用时保持默认显示
+}
+watch(showPet, (visible) => {
+  try {
+    localStorage.setItem(PET_STORAGE_KEY, visible ? '1' : '0')
+  } catch {
+    // 忽略本地存储写入失败
+  }
+})
 
 /** 快捷录入文本 */
 const input = ref(SAMPLE_TEXT)
@@ -911,6 +930,11 @@ async function copyPrompt() {
             <span class="field__label">田字格相连</span>
             <el-switch v-model="options.joinCells" size="small" />
           </div>
+
+          <div class="field">
+            <span class="field__label">DS Pet</span>
+            <el-switch v-model="showPet" size="small" aria-label="Show DS Pet" />
+          </div>
         </div>
       </section>
     </aside>
@@ -1016,6 +1040,8 @@ async function copyPrompt() {
         @request-float="enableRowFloat"
       />
     </div>
+
+    <DeepSeekPet v-if="showPet" :href="DEEPSEEK_CHAT_URL" />
 
     <Teleport to="body">
       <div

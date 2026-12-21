@@ -46,6 +46,12 @@ const routes = [
         meta: { title: 'Word 转长图' }
       },
       {
+        path: 'tools/ai-chat',
+        name: 'tool-ai-chat',
+        component: () => import('@/views/tools/AiChatNav.vue'),
+        meta: { title: 'AI 对话导航' }
+      },
+      {
         path: 'tools/:key',
         name: 'tool',
         component: () => import('@/views/ToolView.vue'),
