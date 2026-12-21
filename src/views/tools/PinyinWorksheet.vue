@@ -645,7 +645,10 @@ function updateScale() {
   const el = scrollRef.value
   if (!el) return
 
-  const available = el.clientWidth - 48
+  // 按实际内边距计算可用宽度，避免响应式下 padding 变化导致纸张被裁切
+  const style = window.getComputedStyle(el)
+  const paddingX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+  const available = el.clientWidth - paddingX
   if (available <= 0) return
 
   scale.value = Math.min(1, Math.max(0.2, available / PAPER_WIDTH))
@@ -1230,16 +1233,20 @@ async function copyPrompt() {
   }
 
   &__title {
+    flex-shrink: 0;
     font-size: 14px;
     font-weight: 600;
+    white-space: nowrap;
   }
 
   &__tools {
     display: flex;
+    flex: 1;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 2px;
+    min-width: 0;
 
     .el-button {
       margin-left: 0;
@@ -1395,10 +1402,9 @@ async function copyPrompt() {
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 
-  @media (max-width: 1320px) {
+  @media (max-width: 1024px) {
     &--with-ref {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr) minmax(0, 1.5fr);
 
       .preview-area__ref {
         order: -1;
@@ -1686,6 +1692,135 @@ async function copyPrompt() {
       flex: 1;
       margin-left: 0;
       padding: 0 2px;
+    }
+  }
+}
+
+/* ---------------- 笔记本缩放（125% / 150%）适配 ----------------
+ * 125%/150% 系统缩放下，常见 1920/1366 屏幕可用 CSS 宽度约为 1536/1280/1093/1024px。
+ * 策略：优先压缩两侧栏宽度，把 3 栏（录入 / 预览 / 原图）保持到 1025px；
+ * 更窄时再上下堆叠，并把右侧区域改为可纵向滚动，避免原图面板被裁切。
+ */
+@media (min-width: 901px) and (max-width: 1440px) {
+  .worksheet {
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 20px;
+  }
+
+  .preview-area {
+    gap: 12px;
+
+    &--with-ref {
+      grid-template-columns: minmax(0, 1fr) 292px;
+    }
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1280px) {
+  .worksheet {
+    grid-template-columns: 324px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .card {
+    padding: 14px;
+
+    &__tools :deep(.el-button) {
+      padding-right: 5px;
+      padding-left: 5px;
+    }
+  }
+
+  .fields {
+    gap: 6px 8px;
+  }
+
+  .field {
+    gap: 4px;
+
+    &__label {
+      width: 44px;
+    }
+
+    :deep(.el-input-number) {
+      width: 70px;
+    }
+
+    :deep(.el-select) {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+
+    :deep(.el-radio-button__inner) {
+      padding: 5px 7px;
+    }
+  }
+
+  .preview-area--with-ref {
+    grid-template-columns: minmax(0, 1fr) 264px;
+  }
+
+  .preview__scroll {
+    padding: 16px;
+  }
+
+  .preview__tip {
+    display: none;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1160px) {
+  .worksheet {
+    grid-template-columns: 304px minmax(0, 1fr);
+  }
+
+  .card {
+    padding: 12px;
+  }
+
+  .field {
+    &__label {
+      width: 40px;
+      font-size: 11px;
+    }
+
+    :deep(.el-input-number) {
+      width: 64px;
+    }
+  }
+
+  .preview-area--with-ref {
+    grid-template-columns: minmax(0, 1fr) 236px;
+  }
+}
+
+/* 1024px 及以下三栏过窄，原图面板改为上下堆叠并由右侧区域整体滚动 */
+@media (min-width: 901px) and (max-width: 1024px) {
+  .preview-area {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+
+    .preview {
+      flex: 1 0 auto;
+      min-height: 420px;
+    }
+
+    &--with-ref {
+      .preview {
+        flex: 0 0 auto;
+        height: clamp(420px, 58vh, 640px);
+      }
+
+      .preview-area__ref {
+        flex: 0 0 auto;
+        order: -1;
+        height: clamp(360px, 44vh, 480px);
+      }
     }
   }
 }

@@ -38,6 +38,7 @@ export default defineConfig({
   },
   server: {
     port: 5273,
+    host: '0.0.0.0',
     open: false
   },
   build: {
