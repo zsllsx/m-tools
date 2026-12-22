@@ -43,14 +43,14 @@ const AI_IMAGE_TOOLS = [
 
 const toolLogo = (item) => (isDark.value && item.logoDark ? item.logoDark : item.logo)
 
-/** DS Pet 开关，本地缓存偏好 */
+/** DS 开关，默认关闭，本地缓存偏好 */
 const PET_STORAGE_KEY = 'm-tools:pinyin-pet-visible'
-const showPet = ref(true)
+const showPet = ref(false)
 try {
   const savedPet = localStorage.getItem(PET_STORAGE_KEY)
   if (savedPet !== null) showPet.value = savedPet === '1'
 } catch {
-  // 本地存储不可用时保持默认显示
+  // 本地存储不可用时保持默认关闭
 }
 watch(showPet, (visible) => {
   try {
@@ -930,11 +930,6 @@ async function copyPrompt() {
             <span class="field__label">田字格相连</span>
             <el-switch v-model="options.joinCells" size="small" />
           </div>
-
-          <div class="field">
-            <span class="field__label">DS Pet</span>
-            <el-switch v-model="showPet" size="small" aria-label="Show DS Pet" />
-          </div>
         </div>
       </section>
     </aside>
@@ -949,6 +944,10 @@ async function copyPrompt() {
           </div>
           <div class="preview__bar-right">
             <span class="preview__meta">A4 · {{ scaleText }}</span>
+            <span class="preview__pet">
+              <span>DS</span>
+              <el-switch v-model="showPet" size="small" aria-label="显示 DS" />
+            </span>
             <el-button size="small" :icon="Plus" @click="openTitleDialog">新增标题</el-button>
             <el-button size="small" :icon="Plus" @click="openWordDialog()">新增词语</el-button>
             <el-button
@@ -1496,6 +1495,16 @@ async function copyPrompt() {
 
   &__meta {
     color: var(--el-text-color-placeholder);
+  }
+
+  &__pet {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--el-text-color-regular);
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   &__scroll {

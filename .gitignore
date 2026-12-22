@@ -28,6 +28,7 @@ pnpm-debug.log*
 
 # ---------------- 编辑器 ----------------
 .idea/
+.codebuddy/
 .vscode/*
 !.vscode/extensions.json
 *.suo
