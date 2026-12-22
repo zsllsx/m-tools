@@ -82,6 +82,8 @@ let rowFloatDrag = null
 /** 预览手动调整状态 */
 const edited = ref(false)
 const selectedGlyph = ref(null)
+/** 选中字所属行的生效默认值，单字未覆盖时用于回显开关 */
+const selectedDefaults = reactive({ showGrid: true, showPinyin: true, showAnswer: false })
 const editorRef = ref(null)
 const editor = reactive({ visible: false, left: 0, top: 0 })
 
@@ -248,7 +250,8 @@ const editShowPinyin = computed({
   get: () => {
     const glyph = selectedGlyph.value
     if (!glyph || glyph.pinyin === null) return false
-    return glyph.showPinyin !== false
+    if (typeof glyph.showPinyin === 'boolean') return glyph.showPinyin
+    return selectedDefaults.showPinyin !== false
   },
   set: (value) => {
     const glyph = selectedGlyph.value
@@ -262,7 +265,8 @@ const editShowAnswer = computed({
   get: () => {
     const glyph = selectedGlyph.value
     if (!glyph) return false
-    return typeof glyph.showAnswer === 'boolean' ? glyph.showAnswer : options.showAnswer
+    if (typeof glyph.showAnswer === 'boolean') return glyph.showAnswer
+    return typeof selectedDefaults.showAnswer === 'boolean' ? selectedDefaults.showAnswer : options.showAnswer
   },
   set: (value) => {
     const glyph = selectedGlyph.value
@@ -286,7 +290,12 @@ const editPinyin = computed({
 })
 
 const editShowGrid = computed({
-  get: () => selectedGlyph.value?.showGrid !== false,
+  get: () => {
+    const glyph = selectedGlyph.value
+    if (!glyph) return true
+    if (typeof glyph.showGrid === 'boolean') return glyph.showGrid
+    return selectedDefaults.showGrid !== false
+  },
   set: (value) => {
     const glyph = selectedGlyph.value
     if (!glyph) return
@@ -389,7 +398,7 @@ function handleMoveItem({ sectionId, itemId, targetSectionId, beforeItemId } = {
   nextTick(measurePaper)
 }
 
-function handleRowConfigUpdate({ sectionId, rowIndex, patch } = {}) {
+function handleRowConfigUpdate({ sectionId, rowIndex, patch, glyphs, clearGlyphKey } = {}) {
   const section = paper.sections.find((item) => String(item.id) === String(sectionId))
   if (!section || !patch) return
 
@@ -399,12 +408,26 @@ function handleRowConfigUpdate({ sectionId, rowIndex, patch } = {}) {
   const nextAlign = patch.align !== undefined ? patch.align : current.align
   const nextFontSize = patch.fontSize !== undefined ? patch.fontSize : current.fontSize
   const nextCellSize = patch.cellSize !== undefined ? patch.cellSize : current.cellSize
+  const nextShowGrid = patch.showGrid !== undefined ? patch.showGrid : current.showGrid
+  const nextShowPinyin = patch.showPinyin !== undefined ? patch.showPinyin : current.showPinyin
+  const nextShowAnswer = patch.showAnswer !== undefined ? patch.showAnswer : current.showAnswer
   const count = Number(nextCount)
+  const normalizeToggle = (value) => (typeof value === 'boolean' ? value : null)
   section.rowConfigs[rowIndex] = {
     count: Number.isInteger(count) && count > 0 ? count : null,
     align: ROW_ALIGN_OPTIONS.some((option) => option.value === nextAlign) ? nextAlign : null,
     fontSize: normalizeRowSize(nextFontSize, ROW_FONT_SIZE_RANGE),
-    cellSize: normalizeRowSize(nextCellSize, ROW_CELL_SIZE_RANGE)
+    cellSize: normalizeRowSize(nextCellSize, ROW_CELL_SIZE_RANGE),
+    showGrid: normalizeToggle(nextShowGrid),
+    showPinyin: normalizeToggle(nextShowPinyin),
+    showAnswer: normalizeToggle(nextShowAnswer)
+  }
+
+  // 行级开关变更时清除本行单字对应覆盖，让整行每个字都应用新设置
+  if (clearGlyphKey && Array.isArray(glyphs)) {
+    glyphs.forEach((glyph) => {
+      if (glyph && clearGlyphKey in glyph) glyph[clearGlyphKey] = null
+    })
   }
 
   markEdited()
@@ -571,8 +594,12 @@ function positionEditor(anchor) {
   editor.top = Math.round(top)
 }
 
-function openEditor(glyph, anchor) {
+function openEditor(glyph, anchor, defaults) {
   selectedGlyph.value = glyph
+  selectedDefaults.showGrid = typeof defaults?.showGrid === 'boolean' ? defaults.showGrid : true
+  selectedDefaults.showPinyin = typeof defaults?.showPinyin === 'boolean' ? defaults.showPinyin : true
+  selectedDefaults.showAnswer =
+    typeof defaults?.showAnswer === 'boolean' ? defaults.showAnswer : options.showAnswer
   editor.visible = true
 
   const rect = anchor.getBoundingClientRect()

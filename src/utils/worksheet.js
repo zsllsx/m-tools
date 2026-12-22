@@ -187,13 +187,13 @@ function buildGlyphs(body, syllables, lineNumber, errors) {
       pinyin: toneNumberToMark(syllable) ?? syllable,
       hanzi: true,
       showAnswer: null,
-      showPinyin: true,
-      showGrid: true
+      showPinyin: null,
+      showGrid: null
     }))
 
     for (const char of body) {
       if (PUNCT_PATTERN.test(char) || DIGIT_PATTERN.test(char)) {
-        glyphs.push({ char, pinyin: null, hanzi: false, showGrid: true })
+        glyphs.push({ char, pinyin: null, hanzi: false, showAnswer: null, showPinyin: null, showGrid: null })
         continue
       }
 
@@ -212,13 +212,13 @@ function buildGlyphs(body, syllables, lineNumber, errors) {
 
   for (const char of body) {
     if (HANZI_PATTERN.test(char)) {
-      glyphs.push({ char, pinyin: '', hanzi: true, showAnswer: null, showPinyin: true, showGrid: true })
+      glyphs.push({ char, pinyin: '', hanzi: true, showAnswer: null, showPinyin: null, showGrid: null })
       hanzi.push(char)
       continue
     }
 
     if (PUNCT_PATTERN.test(char) || DIGIT_PATTERN.test(char)) {
-      glyphs.push({ char, pinyin: null, hanzi: false, showGrid: true })
+      glyphs.push({ char, pinyin: null, hanzi: false, showAnswer: null, showPinyin: null, showGrid: null })
       continue
     }
 

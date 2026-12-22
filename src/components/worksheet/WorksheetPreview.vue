@@ -53,9 +53,18 @@ const emit = defineEmits([
 const ROW_ALIGN_VALUES = ROW_ALIGN_OPTIONS.map((option) => option.value)
 const ROW_COUNT_RANGE = { min: 1, max: 20 }
 
-function selectGlyph(glyph, event) {
+function selectGlyph(glyph, event, row) {
   event.stopPropagation()
-  emit('select-glyph', glyph, event.currentTarget)
+  emit('select-glyph', glyph, event.currentTarget, rowGlyphDefaults(row))
+}
+
+/** 当前行的生效默认值，供单字编辑浮层在单字未覆盖时回显 */
+function rowGlyphDefaults(row) {
+  return {
+    showGrid: typeof row.showGrid === 'boolean' ? row.showGrid : true,
+    showPinyin: typeof row.showPinyin === 'boolean' ? row.showPinyin : true,
+    showAnswer: typeof row.showAnswer === 'boolean' ? row.showAnswer : props.options.showAnswer
+  }
 }
 
 /** 预览中直接编辑标题 */
@@ -226,12 +235,19 @@ function normalizeRowAlign(value) {
   return ROW_ALIGN_VALUES.includes(value) ? value : null
 }
 
+function normalizeRowToggle(value) {
+  return typeof value === 'boolean' ? value : null
+}
+
 function normalizeRowConfig(config) {
   return {
     count: normalizeRowCount(config?.count),
     align: normalizeRowAlign(config?.align),
     fontSize: normalizeRowSize(config?.fontSize, ROW_FONT_SIZE_RANGE),
-    cellSize: normalizeRowSize(config?.cellSize, ROW_CELL_SIZE_RANGE)
+    cellSize: normalizeRowSize(config?.cellSize, ROW_CELL_SIZE_RANGE),
+    showGrid: normalizeRowToggle(config?.showGrid),
+    showPinyin: normalizeRowToggle(config?.showPinyin),
+    showAnswer: normalizeRowToggle(config?.showAnswer)
   }
 }
 
@@ -298,6 +314,9 @@ function groupRows(items, rowConfigs = []) {
       align: config.align,
       fontSize: config.fontSize,
       cellSize: config.cellSize,
+      showGrid: config.showGrid,
+      showPinyin: config.showPinyin,
+      showAnswer: config.showAnswer,
       effectiveFontSize: fontSize,
       effectiveCellSize: cellSize,
       naturalWidth
@@ -415,18 +434,31 @@ const lineStyle = (line, row) => ({
   marginTop: `${line.marginTop}px`
 })
 
-/** 标点与数字始终显示；汉字优先用单格设置，否则跟随全局「显示答案」 */
-function shouldShowChar(glyph) {
+/** 标点与数字始终显示；汉字优先用单格设置，其次行设置，最后跟随全局「显示答案」 */
+function shouldShowChar(glyph, row) {
   if (!glyph.hanzi) return true
   if (typeof glyph.showAnswer === 'boolean') return glyph.showAnswer
+  if (typeof row.showAnswer === 'boolean') return row.showAnswer
   return props.options.showAnswer
+}
+
+function shouldShowPinyin(glyph, row) {
+  if (typeof glyph.showPinyin === 'boolean') return glyph.showPinyin
+  if (typeof row.showPinyin === 'boolean') return row.showPinyin
+  return true
+}
+
+function shouldShowGrid(glyph, row) {
+  if (typeof glyph.showGrid === 'boolean') return glyph.showGrid
+  if (typeof row.showGrid === 'boolean') return row.showGrid
+  return true
 }
 
 /** 操作层反向缩放，预览缩放时按钮仍保持屏幕上的真实尺寸 */
 const uiScale = computed(() => (props.scale > 0 ? 1 / props.scale : 1))
 const itemActionsStyle = computed(() => ({
-  transform: `scale(${uiScale.value})`,
-  transformOrigin: 'top right'
+  transform: `translateX(-50%) scale(${uiScale.value})`,
+  transformOrigin: 'top center'
 }))
 const titleActionsStyle = computed(() => ({
   transform: `scale(${uiScale.value})`,
@@ -445,18 +477,28 @@ function rowKey(section, row) {
 }
 
 function rowHasConfig(row) {
-  return row.count !== null || Boolean(row.align) || row.fontSize !== null || row.cellSize !== null
+  return (
+    row.count !== null ||
+    Boolean(row.align) ||
+    row.fontSize !== null ||
+    row.cellSize !== null ||
+    row.showGrid !== null ||
+    row.showPinyin !== null ||
+    row.showAnswer !== null
+  )
 }
 
 function effectiveRowAlign(row) {
   return row.align || props.options.align
 }
 
-function updateRowConfig(section, row, patch) {
+function updateRowConfig(section, row, patch, glyphs = null, clearGlyphKey = null) {
   emit('update-row-config', {
     sectionId: section.id,
     rowIndex: row.index,
-    patch
+    patch,
+    glyphs,
+    clearGlyphKey
   })
 }
 
@@ -474,6 +516,24 @@ function changeRowFontSize(section, row, value) {
 
 function changeRowCellSize(section, row, value) {
   updateRowConfig(section, row, { cellSize: normalizeRowSize(value, ROW_CELL_SIZE_RANGE) })
+}
+
+/** 行级开关：写入行配置并清掉该行单字的同项覆盖，使整行重新跟随行设置 */
+function updateRowToggle(section, row, key, value) {
+  const glyphs = row.items.flatMap((item) => item.lines.flatMap((line) => line.glyphs))
+  updateRowConfig(section, row, { [key]: normalizeRowToggle(value) }, glyphs, key)
+}
+
+function changeRowShowGrid(section, row, value) {
+  updateRowToggle(section, row, 'showGrid', value)
+}
+
+function changeRowShowPinyin(section, row, value) {
+  updateRowToggle(section, row, 'showPinyin', value)
+}
+
+function changeRowShowAnswer(section, row, value) {
+  updateRowToggle(section, row, 'showAnswer', value)
 }
 
 /** 未设置（留空为自动）时点击 +/-，从当前生效值开始步进，而不是从最小/最大值开始 */
@@ -888,6 +948,62 @@ onBeforeUnmount(cleanupDrag)
                 </el-button>
               </div>
 
+              <div class="row-config__field">
+                <span class="row-config__label">显示田字格</span>
+                <el-switch
+                  :model-value="row.showGrid !== null ? row.showGrid : true"
+                  size="small"
+                  @change="(value) => changeRowShowGrid(section, row, value)"
+                />
+                <el-button
+                  v-if="row.showGrid !== null"
+                  link
+                  size="small"
+                  type="primary"
+                  @click="changeRowShowGrid(section, row, null)"
+                >
+                  默认
+                </el-button>
+              </div>
+
+              <div class="row-config__field">
+                <span class="row-config__label">显示拼音</span>
+                <el-switch
+                  :model-value="row.showPinyin !== null ? row.showPinyin : true"
+                  size="small"
+                  @change="(value) => changeRowShowPinyin(section, row, value)"
+                />
+                <el-button
+                  v-if="row.showPinyin !== null"
+                  link
+                  size="small"
+                  type="primary"
+                  @click="changeRowShowPinyin(section, row, null)"
+                >
+                  默认
+                </el-button>
+              </div>
+
+              <div class="row-config__field">
+                <span class="row-config__label">显示答案</span>
+                <el-switch
+                  :model-value="row.showAnswer !== null ? row.showAnswer : options.showAnswer"
+                  size="small"
+                  @change="(value) => changeRowShowAnswer(section, row, value)"
+                />
+                <el-button
+                  v-if="row.showAnswer !== null"
+                  link
+                  size="small"
+                  type="primary"
+                  @click="changeRowShowAnswer(section, row, null)"
+                >
+                  默认
+                </el-button>
+              </div>
+
+              <div class="row-config__tip">开关作用于本行每个字，点击单个字格仍可单独调整。</div>
+
               <div class="row-config__actions">
                 <el-button type="primary" plain size="small" :icon="Plus" @click="addWordAfterRow(section, row)">
                   添加词语
@@ -936,10 +1052,10 @@ onBeforeUnmount(cleanupDrag)
                     class="syllable"
                     :class="{
                       'syllable--active': glyph === selectedGlyph,
-                      'syllable--hidden': glyph.showPinyin === false
+                      'syllable--hidden': !shouldShowPinyin(glyph, row)
                     }"
                     :style="syllableStyle(row)"
-                    @click="selectGlyph(glyph, $event)"
+                    @click="selectGlyph(glyph, $event, row)"
                   >
                     {{ glyph.pinyin || '' }}
                   </span>
@@ -952,14 +1068,14 @@ onBeforeUnmount(cleanupDrag)
                     class="cell"
                     :class="{
                       'cell--active': glyph === selectedGlyph,
-                      'cell--plain': glyph.showGrid === false
+                      'cell--plain': !shouldShowGrid(glyph, row)
                     }"
                     :style="cellStyle(row)"
-                    @click="selectGlyph(glyph, $event)"
+                    @click="selectGlyph(glyph, $event, row)"
                   >
                     <i class="cell__line cell__line--h"></i>
                     <i class="cell__line cell__line--v"></i>
-                    <span v-if="shouldShowChar(glyph)" class="cell__char" :style="charStyle(row)">{{ glyph.char }}</span>
+                    <span v-if="shouldShowChar(glyph, row)" class="cell__char" :style="charStyle(row)">{{ glyph.char }}</span>
                   </span>
                 </div>
               </div>
@@ -1311,8 +1427,8 @@ onBeforeUnmount(cleanupDrag)
 .item__actions {
   position: absolute;
   z-index: 5;
-  top: 0;
-  right: 0;
+  top: calc(100% + 2px);
+  left: 50%;
   display: flex;
   align-items: center;
   gap: 1px;
@@ -1324,6 +1440,28 @@ onBeforeUnmount(cleanupDrag)
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: 0;
+    left: 0;
+    height: 6px;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    border-top: 1px solid var(--el-border-color-lighter);
+    border-left: 1px solid var(--el-border-color-lighter);
+    background-color: var(--el-bg-color-overlay);
+    transform: translateX(-50%) rotate(45deg);
+  }
 }
 
 .item:hover > .item__body > .item__actions,
@@ -1379,8 +1517,8 @@ onBeforeUnmount(cleanupDrag)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: none;
   border-radius: 3px;
@@ -1390,8 +1528,8 @@ onBeforeUnmount(cleanupDrag)
   transition: background-color 0.15s, color 0.15s;
 
   svg {
-    width: 13px;
-    height: 13px;
+    width: 12px;
+    height: 12px;
   }
 
   &:hover:not(:disabled) {
